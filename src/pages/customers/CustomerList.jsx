@@ -1,38 +1,44 @@
 import { useEffect, useState } from "react";
-import { getAllCustomers, deleteCustomer } from "../../services/customerService";
 import { Link } from "react-router-dom";
+import { getAllCustomers, deleteCustomer } from "../../services/customerService";
 
 export default function CustomerList() {
-
     const [customers, setCustomers] = useState([]);
 
-    useEffect(() => {
-        load();
-    }, []);
-
-    const load = async () => {
-        const res = await getAllCustomers();
-        setCustomers(res.data);
+    const loadData = async () => {
+        const response = await getAllCustomers();
+        setCustomers(response.data);
     };
 
-    const remove = async (id) => {
-        await deleteCustomer(id);
-        load();
+    useEffect(() => {
+        loadData();
+    }, []);
+
+    const handleDelete = async (id) => {
+        if (window.confirm("¿Está seguro que desea eliminar este cliente?")) {
+            try {
+                await deleteCustomer(id);
+                loadData();
+            } catch (error) {
+                alert("No se puede eliminar este cliente porque tiene reservaciones asociadas.\n\nPrimero elimine las reservaciones y pagos relacionados.");
+            }
+        }
     };
 
     return (
-        <div className="p-10">
+        <div className="p-8">
             <h1 className="text-3xl font-bold mb-6">Customers</h1>
 
-            <Link to="/customers/new"
-                  className="bg-blue-600 text-white px-4 py-2 rounded"
+            <Link
+                to="/customers/new"
+                className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
             >
                 Add Customer
             </Link>
 
-            <table className="w-full mt-6 text-left">
+            <table className="w-full mt-6 border-collapse">
                 <thead>
-                <tr className="bg-gray-200">
+                <tr className="bg-gray-200 text-left">
                     <th className="p-2">ID</th>
                     <th className="p-2">Name</th>
                     <th className="p-2">Email</th>
@@ -41,18 +47,21 @@ export default function CustomerList() {
                 </tr>
                 </thead>
                 <tbody>
-                {customers.map(c => (
-                    <tr key={c.id} className="border-b">
-                        <td className="p-2">{c.id}</td>
-                        <td className="p-2">{c.fullName}</td>
-                        <td className="p-2">{c.email}</td>
-                        <td className="p-2">{c.phone}</td>
-                        <td className="p-2 flex gap-4">
-                            <Link to={`/customers/${c.id}`} className="text-blue-600">
+                {customers.map((customer) => (
+                    <tr key={customer.id} className="border-b">
+                        <td className="p-2">{customer.id}</td>
+                        <td className="p-2">{customer.fullName}</td>
+                        <td className="p-2">{customer.email}</td>
+                        <td className="p-2">{customer.phone}</td>
+                        <td className="p-2">
+                            <Link
+                                to={`/customers/${customer.id}`}
+                                className="text-blue-600 mr-4"
+                            >
                                 Edit
                             </Link>
                             <button
-                                onClick={() => remove(c.id)}
+                                onClick={() => handleDelete(customer.id)}
                                 className="text-red-600"
                             >
                                 Delete
@@ -62,7 +71,6 @@ export default function CustomerList() {
                 ))}
                 </tbody>
             </table>
-
         </div>
     );
 }
